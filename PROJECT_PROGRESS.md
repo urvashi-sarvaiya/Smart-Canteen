@@ -7,12 +7,20 @@
 - [x] Build customer and Admin interfaces and the common QR code.
 - [x] Verify on an isolated database, desktop and mobile. Record results and deployment steps.
 
+## Release verification on 17 December 2026
+
+- The server now supplies its Asia/Kolkata decision and next schedule boundary. Customer pages refresh on schedule changes. Tests cover IST midnight, holidays, opening and closing, report boundaries and checkout on a UTC host.
+- Customers can see their own support history. Admins can resolve a complaint once. Regression checks cover cross-account isolation, permissions, repeat resolution and the browser workflow.
+- Search suggestions now retain keyboard focus. Tab reaches a result, Escape returns to the input, and Enter opens a dish even when its image fails.
+- Local verification passed 47 backend tests and 18 browser tests, lint and the Vite build. Concurrent complaint resolutions produce one success and one conflict. The test databases are disposable. No test receipts are evidence of canteen revenue.
+- Live Google account consent and Cloudinary writes remain separate manual checks. Verify the running Render revision after deploying the latest private main.
+
 ## Gujarat menu on 17 December 2026
 
 - Added the [repeatable menu command](README.md#seed-the-gujarat-sample-menu) and populated the existing Atlas database with eight categories and 48 vegetarian dishes. The second run skipped all 48. IDs and modification timestamps remained the same across the repeat.
 - Confirmed all 48 names, prices and images on the [deployed menu](https://smart-canteen-rmqj.onrender.com/menu). Eleven use bundled photographs and 37 use embedded illustrations. The Cloudinary credential check returned HTTP 401, so no assets were uploaded.
 - The updated homepage separates eight featured dishes from real sales and ratings. Mobile category buttons retain their label widths and scroll horizontally. The production browser suite checks each category at phone width.
-- An Admin already exists. Keep the current account. The canteen remains closed until an Admin sets operating hours. Verify sample stock, prices, allergen information and nutrition estimates before taking orders.
+- An Admin already exists. Keep the current account. Verify hours, sample stock, prices, allergen information and nutrition estimates before taking orders.
 
 ## Single-service Render preparation on 12 December 2026
 

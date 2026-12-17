@@ -30,7 +30,7 @@ Every endpoint in this section requires a signed-in Customer session. The server
 | GET `/customer/events` | Server-sent events for the current customer. Connect with EventSource. The connection renews every minute to recheck the session. |
 | GET `/customer/wishlist` | Saved food IDs |
 | PUT `/customer/wishlist/:foodId` | Send boolean `saved`. Returns updated IDs. |
-| GET `/customer/cart` | Returns `items`, `totalPaise`, `waitMinutes`, `open` and `key`. |
+| GET `/customer/cart` | Returns `items`, `totalPaise`, `waitMinutes`, `open`, `key` and `canteen` with the server's IST schedule decision and next check time. |
 | PUT `/customer/cart/:foodId` | Send integer `quantity`. Zero removes a line. The available manual stock determines how many portions can be requested. |
 | POST `/customer/orders` | Place the confirmed cart. See checkout below. |
 | GET `/customer/orders` | Own orders with food and customer snapshots, payment records and status |
@@ -40,6 +40,7 @@ Every endpoint in this section requires a signed-in Customer session. The server
 | POST `/customer/reviews` | Send `order`, `foodItem`, integer `rating` from 1 to 5 and `writtenReview`. Requires an item from a completed purchase. |
 | PATCH `/customer/reviews/:id` | Send `rating` and `writtenReview` for an owned review. |
 | DELETE `/customer/reviews/:id` | Delete an owned review. |
+| GET `/customer/complaints` | Current customer's support history with resolution timestamps. |
 | POST `/customer/complaints` | Send `subject`, `description` and optionally a numeric `orderToken` from an owned order. |
 
 ### Checkout
@@ -81,6 +82,7 @@ All `/admin` endpoints require an Admin session. The only account provisioning c
 | GET `/admin/reviews` | Reviews with dish and customer names |
 | DELETE `/admin/reviews/:id` | Remove a review for moderation |
 | GET `/admin/complaints` | Submission details and related customer |
+| PATCH `/admin/complaints/:id/resolve` | Send an empty JSON object. Records resolution time once. Repeating returns 409. |
 | GET, PUT `/admin/settings` | Read or replace weekly hours, holidays and contact information |
 
 Orders progress through Pending → Accepted → Preparing → Ready → Collected → Completed. The kitchen advances earlier tokens first at each preparation stage. Ready customers can pay and collect individually. Payment confirmation sets Paid, records the actual method and time, and is required before collection. Cancelled and Rejected are terminal. Sales reports separate unpaid amounts and exclude cancelled and rejected orders from both financial totals. The dashboard counts today's payments by payment date, using creation time for older records without a payment timestamp.

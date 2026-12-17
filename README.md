@@ -4,7 +4,78 @@ Smart Canteen is a college pickup ordering system. Customers browse the menu, or
 
 [Ordering and management API](API.md) · [Progress, test results and integration checklist](PROJECT_PROGRESS.md) · [Render deployment](#render-deployment)
 
+[Live website](https://smart-canteen-rmqj.onrender.com) · [Project guide and viva practice](PROJECT_GUIDE.md)
+
+## Why order ahead?
+
+Short college breaks put everyone in the same queue to read the menu, order, pay and collect. Smart Canteen moves browsing and ordering to a phone. A shared QR code opens the same menu as the website. Students, teachers and staff can check availability, save favourites and follow their token while the kitchen works. The counter still takes Cash or UPI in person.
+
+![Desktop menu with category, diet, price and availability filters](docs/images/menu-desktop.png)
+
+<details>
+<summary>See the mobile menu</summary>
+
+<img src="docs/images/menu-mobile.png" width="320" alt="Two-column menu with scrolling categories on a phone">
+
+</details>
+
+Both screenshots show an isolated seeded catalogue outside operating hours. Featured picks are editorial. Popularity and ratings come from completed purchases and reviews.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser[React and Vite] -->|HTTPS JSON and cookies| API[Node.js and Express on Render]
+  API -->|Server-sent events| Browser
+  API -->|Mongoose| DB[(MongoDB Atlas)]
+  API -->|OAuth code exchange| Google[Google Identity]
+  API -->|Validated Admin uploads| Cloudinary
+  Browser -->|Photo requests| Cloudinary
+```
+
+### Customer workflow
+
+```mermaid
+flowchart LR
+  A[QR or web] --> B[Search and filter menu] --> C[Sign in]
+  C --> D[Wishlist or cart] --> E[Confirm price and hours]
+  E --> F[Track token] --> G[Pay and collect] --> H[Review or contact support]
+```
+
+### Admin workflow
+
+```mermaid
+flowchart TD
+  A[Admin session] --> B[Dashboard]
+  B --> C[Categories, dishes and photos] --> D[Stock and availability]
+  B --> E[Hours, holidays, notices and QR]
+  B --> F[FIFO queue] --> G[Record counter payment and pickup] --> H[Reports and CSV]
+  B --> I[Customer directory, review moderation and complaint resolution]
+```
+
+### Order lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pending
+  Pending --> Rejected
+  Pending --> Cancelled
+  Accepted --> Cancelled
+  Pending --> Accepted
+  Accepted --> Preparing
+  Preparing --> Ready
+  Ready --> Collected : Paid at counter
+  Collected --> Completed
+```
+
 ## Run locally
+
+Start with a fresh clone if you do not already have a checkout.
+
+```sh
+git clone https://github.com/urvashi-sarvaiya/Smart-Canteen.git
+cd Smart-Canteen
+```
 
 Use Node.js 22.12 or newer in the 22.x line, or Node.js 24 or newer, with npm.
 
@@ -215,7 +286,19 @@ Import models from `server/src/models/index.js`. The API waits for model indexes
 - A review links a customer to one food item in their order. A complaint can link to the customer's order by token. Announcements start as drafts.
 - The single canteen settings document stores one local opening interval per weekday (`HH:mm`) or `null` for a closed day. Holidays use `YYYY-MM-DD`. Edit settings with document `save()` to validate opening and closing times together.
 
+## Security and limitations
+
+Express checks the caller's role, request origin, input shape and resource ownership. Public tracking requires a token and pickup code. Passwords are hashed with bcrypt. Customer contact details and college IDs are self-reported. Google sign-in establishes control of a Google identity only. There is no email recovery service. Never use real student details in demos.
+
+The system serves one canteen with one interval per weekday. Asia/Kolkata determines the business day. Opening is inclusive and closing exclusive. The server rechecks checkout even when a page is stale. Inventory limits are maintained manually. Wait times are estimates. The cashier verifies actual receipt of funds. The app has no payment gateway or automatic UPI reconciliation.
+
+Future improvements include stock reservation across simultaneous carts, multiple shifts per day, shared event delivery for multiple workers and an institution-approved way to verify campus membership.
+
+**Author** [SARVAIYA URVASHI HARESHBHAI](https://github.com/urvashi-sarvaiya)
+
 ## Render deployment
+
+For the existing service, confirm the connected branch is `main`. With automatic deployments off, choose **Manual Deploy → Deploy latest commit** and compare the deployed commit with GitHub. Check [live health](https://smart-canteen-rmqj.onrender.com/api/health) and the [menu](https://smart-canteen-rmqj.onrender.com/menu). The blueprint creation steps below apply only to a first installation.
 
 [render.yaml](render.yaml) defines one free Node web service. Run both commands from the **repository root** with the root directory setting left blank. Express serves the Vite build in `client/dist`, handles React page refreshes and serves `/api` on the same origin. No separate frontend service or rewrite rules are required. Local development still uses `npm run dev` or `npm run demo`.
 
