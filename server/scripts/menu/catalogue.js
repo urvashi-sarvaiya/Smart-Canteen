@@ -1,5 +1,5 @@
 // Portions, starting stock and nutrient values are examples for menu planning.
-// Prices here are whole rupees. Numbers in the artwork column identify bundled photos.
+// Prices are whole rupees. Keep the old artwork keys to identify legacy seed images during migration.
 function dish(name, rupees, minutes, stock, artwork, description, ingredients, allergens, macros) {
   const [proteinGrams, carbohydrateGrams, fatGrams] = macros;
   return {

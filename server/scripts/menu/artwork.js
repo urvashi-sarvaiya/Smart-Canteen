@@ -1,8 +1,8 @@
 import sharp from 'sharp';
 import { readFile } from 'node:fs/promises';
 
-// Small original menu illustrations. Embed WebP so existing clients can render
-// the sample catalogue without a new deployment or any third-party requests.
+// Legacy seed artwork only. Reconstruct the exact old reference so photo sync
+// can distinguish a stock illustration from an Admin's replacement.
 const oval = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#${c}"/>`;
 const path = (d, c) => `<path fill="#${c}" d="${d}"/>`;
 const cream = 'fff8db';

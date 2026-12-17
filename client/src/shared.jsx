@@ -127,10 +127,21 @@ export function Heading({ title, children }) {
 export function Badge({ children }) {
   return <span className={'badge ' + children}>{children}</span>;
 }
-export function Photo({ food }) {
+export function Photo({ food, detail = false, alt = food.name }) {
   const [failed, setFailed] = useState(null);
+  const bundled = /^\/food\/[a-z-]+\.webp$/.test(food.image);
+  const small = bundled && food.image.replace('/food/', '/food/small/');
   return food.image && food.image !== failed ? (
-    <img className="photo" src={food.image} alt={food.name} onError={() => setFailed(food.image)} />
+    <img
+      className="photo"
+      src={food.image}
+      srcSet={small && !detail ? small + ' 480w, ' + food.image + ' 1200w' : undefined}
+      sizes={small && !detail ? '(max-width: 600px) 45vw, 300px' : undefined}
+      alt={alt}
+      loading={detail ? 'eager' : 'lazy'}
+      decoding="async"
+      onError={() => setFailed(food.image)}
+    />
   ) : (
     <div className="noPhoto" role="img" aria-label={'Photo unavailable for ' + food.name}>
       <ChefHat size={40} />

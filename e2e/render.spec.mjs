@@ -100,7 +100,9 @@ test('production serves React, static assets, JSON and browser deep links on one
   expect((await qr.body()).equals(expected)).toBe(true);
 });
 
-test('seeded menu shows eight featured picks without inventing sales or reviews', async ({ page }) => {
+test('seeded menu shows eight featured picks without inventing sales or reviews', async ({
+  page,
+}) => {
   const seed = spawn(process.execPath, ['server/scripts/seed-menu.js'], {
     windowsHide: true,
     env: {
@@ -118,17 +120,59 @@ test('seeded menu shows eight featured picks without inventing sales or reviews'
   await expect(page.getByRole('heading', { name: 'Featured dishes' })).toBeVisible();
   await expect(page.locator('.foodCard')).toHaveCount(8);
   await expect(page.getByRole('heading', { name: /Popular right now|Top rated/ })).toHaveCount(0);
+  await expect(page.locator('.categories img.photo')).toHaveCount(8);
+  await expect(page.locator('.foodCard img.photo')).toHaveCount(8);
+  await page
+    .locator('img.photo')
+    .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+  await page.screenshot({
+    path: 'test-results/featured.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.goto(base + '/categories');
+  await expect(page.locator('.categoryGrid img.photo')).toHaveCount(8);
+  await page
+    .locator('.categoryGrid img')
+    .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
   await page.goto(base + '/menu');
   const photos = page.locator('.foodCard img');
-  await expect(photos).toHaveCount(48);
-  await expect
-    .poll(() => photos.evaluateAll((all) => all.every((img) => img.naturalWidth > 0)))
-    .toBe(true);
+  async function checkMenu() {
+    await expect(photos).toHaveCount(48);
+    // Exercise native lazy loading at each viewport, including the final row.
+    const paths = await photos.evaluateAll(async (images) => {
+      const seen = [];
+      for (const img of images) {
+        img.scrollIntoView({ behavior: 'instant', block: 'center' });
+        await img.decode();
+        // Responsive srcset sizes give density-corrected, integer CSS pixels.
+        // The backend photo test checks the exact source dimensions.
+        if (
+          img.alt !== img.closest('article').querySelector('h3').textContent ||
+          !img.naturalWidth ||
+          Math.abs(img.naturalHeight - img.naturalWidth * 0.75) > 1 ||
+          getComputedStyle(img).objectFit !== 'cover' ||
+          img.loading !== 'lazy'
+        )
+          throw new Error(
+            'Unexpected dish photo ' + img.alt + ' ' + img.naturalWidth + 'x' + img.naturalHeight,
+          );
+        seen.push(new URL(img.currentSrc).pathname);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return seen;
+    });
+    expect(new Set(paths).size).toBe(48);
+    expect(paths.every((path) => path.startsWith('/food/small/'))).toBe(true);
+  }
+  await checkMenu();
   await expect(page.locator('.foodCard .rating', { hasText: 'New' })).toHaveCount(48);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: 'test-results/menu-desktop.png', animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'test-results/menu-mobile.png' });
+  await page.reload();
+  await checkMenu();
+  await page.screenshot({ path: 'test-results/menu-mobile.png', animations: 'disabled' });
   for (const [category, dishes] of Object.entries(groups)) {
     const tab = page.getByRole('button', { name: category, exact: true });
     await tab.click();
@@ -145,7 +189,10 @@ test('production uses the public OAuth callback and sets secure same-origin logi
   const target = new URL(google.headers.get('location'));
   expect(target.origin).toBe('https://accounts.google.com');
   expect(target.searchParams.get('redirect_uri')).toBe(origin + '/api/auth/google/callback');
-  const credentials = { email: 'render@college.example', password: randomBytes(24).toString('hex') };
+  const credentials = {
+    email: 'render@college.example',
+    password: randomBytes(24).toString('hex'),
+  };
   const post = (path, data, source = origin) =>
     fetch(base + '/api/auth/' + path, {
       method: 'POST',

@@ -6,12 +6,12 @@ import { FoodItem } from '../src/models/FoodItem.js';
 import { configured, uploadPhoto } from '../src/services/cloudinary.js';
 import { checkCloudinary } from './cloudinary.js';
 import { groups, menu } from './menu/catalogue.js';
-import { picture } from './menu/artwork.js';
+import { readPhoto } from './menu/photos.js';
 
 const normalize = (name) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 // Stable IDs let renamed or retired seed entries stay that way on later runs.
-function seedId(type, name) {
+export function seedId(type, name) {
   const key = 'smart-canteen/menu/v1/' + type + '/' + normalize(name);
   return new mongoose.Types.ObjectId(createHash('sha256').update(key).digest().subarray(0, 12));
 }
@@ -32,16 +32,15 @@ export async function seedMenu({ dryRun = false, check, upload } = {}) {
   }
 
   const pending = [];
-  const pictures = new Map();
   const names = new Set(foods.map((item) => normalize(item.name)));
   const ids = new Set(foods.map((item) => String(item._id)));
-  for (const { category, artwork, ...fields } of menu) {
+  for (const { category, ...fields } of menu) {
+    delete fields.artwork;
     const _id = seedId('food', fields.name);
     const name = normalize(fields.name);
     if (!categoryByName.has(category) || names.has(name) || ids.has(String(_id))) continue;
     names.add(name);
-    if (!pictures.has(artwork)) pictures.set(artwork, await picture(artwork));
-    const { image, buffer } = pictures.get(artwork);
+    const { image, buffer } = await readPhoto(fields.name);
     const item = { ...fields, _id, image, category: categoryByName.get(category) };
     await new FoodItem(item).validate();
     pending.push({ item, buffer });
@@ -53,8 +52,8 @@ export async function seedMenu({ dryRun = false, check, upload } = {}) {
     newItems: pending.length,
     skippedItems: menu.length - pending.length,
     uploads: 0,
-    illustrations: pending.filter(({ buffer }) => !buffer).length,
-    bundledPhotos: pending.filter(({ buffer }) => buffer).length,
+    illustrations: 0,
+    bundledPhotos: pending.length,
   };
   if (dryRun || (!pending.length && !pendingCategories.length)) return result;
 
@@ -63,7 +62,6 @@ export async function seedMenu({ dryRun = false, check, upload } = {}) {
     try {
       await check();
       for (const { item, buffer } of pending) {
-        if (!buffer) continue;
         Object.assign(item, await upload(buffer));
         result.uploads++;
         result.bundledPhotos--;

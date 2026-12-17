@@ -202,6 +202,14 @@ test('registration, immediate login, profile, complaint and sign-out', async ({ 
   await expect(page.getByText('Signed out')).toBeVisible();
 });
 
+async function checkPhoto(locator) {
+  const photo = locator.locator('img.photo').first();
+  await photo.scrollIntoViewIfNeeded();
+  await photo.evaluate((img) => img.decode());
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveAttribute('alt', /\S/);
+}
+
 test('desktop and mobile menu, autocomplete, categories, details and guest tracking', async ({
   page,
 }) => {
@@ -219,11 +227,17 @@ test('desktop and mobile menu, autocomplete, categories, details and guest track
     await page.waitForLoadState('networkidle');
     await fits(page);
     await shot(page, 'home-' + width);
+    for (const heading of ['Popular right now', 'Top rated']) {
+      await checkPhoto(page.locator('section').filter({ hasText: heading }));
+    }
     await page.getByText('Explore menu').click();
     await page.getByLabel('Search food').fill('paneer');
     await expect(page.locator('.foodCard')).toHaveCount(1);
+    await checkPhoto(page.locator('.foodCard'));
     await page.locator('.suggest a').first().click();
     await expect(page.getByText('Ingredients')).toBeVisible();
+    await checkPhoto(page.locator('.detailPhoto'));
+    await expect(page.locator('.detailPhoto img')).toHaveJSProperty('naturalWidth', 1200);
     await fits(page);
     await page.goto(url + '/track');
     await expect(page.getByLabel('Pickup code')).toBeVisible();
@@ -272,13 +286,17 @@ test('mobile customer checkout, persistent wishlist, order tracking and cancella
   await expect(card.getByLabel('Increase quantity')).toBeVisible();
   await page.reload();
   await expect(card.getByLabel('Remove from wishlist')).toBeVisible();
+  await page.goto(url + '/wishlist');
+  await checkPhoto(page.locator('.foodCard'));
   await page.getByLabel('Cart', { exact: true }).click();
+  await checkPhoto(page.locator('.line'));
   await page.getByRole('button', { name: 'Checkout' }).click();
   await fits(page);
   await page.getByRole('button', { name: 'Review order' }).click();
   await page.getByRole('button', { name: 'Place order' }).click();
   await expect(page.getByText('Order placed')).toBeVisible();
   await expect(page.getByText(/ · QR/)).toBeVisible();
+  await checkPhoto(page.locator('.line'));
   await fits(page);
   await page.getByText('Cancel order').click();
   await page.getByText('Yes, cancel').click();
@@ -438,6 +456,7 @@ test('Admin dashboard and every management page at desktop and phone widths', as
       await expect(page.locator('h1')).toBeVisible();
       await expect(page.locator('.skeleton')).toHaveCount(0);
       await expect(page.getByText('Try again')).toHaveCount(0);
+      if (path === '' || path === 'food') await checkPhoto(page.locator('.row'));
       await fits(page);
     }
   }

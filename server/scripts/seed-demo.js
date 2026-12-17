@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
+import { photoPath } from './menu/photos.js';
 import {
   Announcement,
   CanteenSettings,
@@ -222,7 +223,7 @@ export async function seedDemo() {
       ) => ({
         name,
         description,
-        image: '/food/' + i + '.webp',
+        image: photoPath(name === 'Creamy Penne' ? 'Creamy Veg Penne' : name),
         category: categories.find((c) => c.name === group)._id,
         pricePaise: price * 100,
         preparationTimeMinutes: minutes,

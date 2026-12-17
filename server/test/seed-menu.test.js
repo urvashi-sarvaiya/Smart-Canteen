@@ -61,12 +61,7 @@ test('preserves existing records, disabled groups and archived dishes across rep
     assert.ok(food.preparationTimeMinutes > 0 && food.stockQuantity > 0 && food.isAvailable);
     assert.ok(food.ingredients.length && food.nutrition.caloriesKcal > 0);
     assert.notEqual(food.category.name, 'Desserts');
-    if (food.image.startsWith('/food/')) assert.notEqual(food.image, '/food/5.webp');
-    else
-      assert.equal(
-        (await sharp(Buffer.from(food.image.split(',')[1], 'base64')).metadata()).format,
-        'webp',
-      );
+    assert.match(food.image, /^\/food\/[a-z]+(?:-[a-z]+)*\.webp$/);
   }
   assert.deepEqual(await FoodItem.findById(custom.id).lean(), custom.toObject());
   await FoodItem.updateOne(
@@ -98,7 +93,7 @@ test('uploads eligible bundled photos once with their ownership metadata', async
     },
   });
   assert.equal(result.newItems, 6);
-  assert.equal(uploads, 1);
+  assert.equal(uploads, 6);
   const dessert = await FoodItem.findOne({ name: 'Brownie Sundae' });
   assert.equal(dessert.imageKey, 'test-photo');
   assert.equal(dessert.imageAssetId, 'test-asset');

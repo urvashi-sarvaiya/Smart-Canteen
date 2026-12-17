@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "seed:menu": "node --env-file=.env scripts/seed-menu.js",
+    "photos": "node --env-file=.env scripts/sync-photos.js",
     "cloudinary:check": "node --env-file-if-exists=.env scripts/cloudinary.js",
     "cloudinary:setup": "node --env-file-if-exists=.env scripts/cloudinary.js --grant-manager",
     "demo": "node scripts/demo.js",

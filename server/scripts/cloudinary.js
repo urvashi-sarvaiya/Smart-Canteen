@@ -12,7 +12,7 @@ const {
   CLOUDINARY_SETUP_API_SECRET: setupSecret,
 } = process.env;
 
-class CheckError extends Error {}
+export class CheckError extends Error {}
 
 // Credentials stay in the authorization header. Never print provider responses.
 async function request(path, body, useSetup = false) {

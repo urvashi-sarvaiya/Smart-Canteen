@@ -106,7 +106,7 @@ export function Categories({ all = false }) {
         return (
           <Link to={'/menu?category=' + cat._id} key={cat._id}>
             <div>
-              <Photo food={item || cat} />
+              <Photo food={item || cat} alt={item ? cat.name + ' — ' + item.name : cat.name} />
             </div>
             {cat.name}
           </Link>
@@ -369,7 +369,7 @@ export function Details() {
       </Link>
       <div className="split details">
         <div className="detailPhoto">
-          <Photo food={item} />
+          <Photo food={item} detail />
           <Wish id={id} />
         </div>
         <div className="stack">

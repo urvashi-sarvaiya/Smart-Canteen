@@ -19,7 +19,7 @@ Short college breaks put everyone in the same queue to read the menu, order, pay
 
 </details>
 
-Both screenshots show an isolated seeded catalogue outside operating hours. Featured picks are editorial. Popularity and ratings come from completed purchases and reviews.
+Both screenshots show an isolated seeded catalogue outside operating hours. Featured picks are editorial. Popularity and ratings come from completed purchases and reviews. See the [photo sheet, replacement checklist and image rollback instructions](docs/food-photography.md) for the full set of 48 AI-generated food photos.
 
 ## Architecture
 
@@ -114,7 +114,8 @@ npm run seed:menu
 The [catalogue](server/scripts/menu/catalogue.js) has six vegetarian dishes in each of eight categories, priced from ₹12 to ₹95. One dish in each category is featured. Popularity comes from completed orders and ratings come from reviews. The preview makes no writes or Cloudinary requests.
 
 - The [seeder](server/scripts/seed-menu.js) inserts missing categories and dishes in one MongoDB transaction. It skips inactive categories and matches existing names across categories, ignoring case and extra spaces. Stable IDs protect renamed or archived sample dishes. Rerunning preserves prices, photos, availability and stock. Run one seed at a time.
-- When the Cloudinary folder check passes, the seeder uploads matching original photos for new items. Otherwise it uses the bundled photos. Dishes without matching photos use small embedded WebP illustrations. Replace images through Admin food management. A repeat seed never replaces an existing picture.
+- New menu items use individual 1200 × 900 WebP photos. The seeder uploads them when the Cloudinary folder check passes and uses bundled files when uploads are unavailable. Bundled list images have 480 × 360 previews. A repeat seed never replaces an existing picture.
+- Existing installations can preview eligible changes with `npm run photos -- --dry-run`. This command reads only the catalogue. See [photo rollout and rollback](docs/food-photography.md#rollout-and-rollback) before applying changes. Admin uploads and order snapshots stay intact.
 - The seed leaves accounts, settings, orders, ratings and reviews alone. Opening hours remain under Admin control. Before accepting orders, verify prices, portions, stock, vegetarian ingredients, allergens and preparation times with the kitchen. Nutrition figures are sample estimates per serving.
 
 ## Local environment variables
