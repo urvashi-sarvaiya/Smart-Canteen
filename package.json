@@ -10,6 +10,7 @@
     "node": "^22.12.0 || >=24.0.0"
   },
   "scripts": {
+    "seed:menu": "npm run seed:menu --workspace server --",
     "demo": "concurrently --kill-others --names demo,web \"npm run demo --workspace server\" \"npm run demo --workspace client\"",
     "test": "npm test --workspace server",
     "lint": "eslint client/src server/src server/scripts server/test server/test-support e2e",

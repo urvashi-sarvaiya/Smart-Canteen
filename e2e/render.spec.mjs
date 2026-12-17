@@ -3,15 +3,16 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import QRCode from 'qrcode';
+import { groups } from '../server/scripts/menu/catalogue.js';
 
 const origin = 'https://canteen.example.org';
 const secret = () => randomBytes(48).toString('hex');
 let database, service, base;
 
 test.beforeAll(async () => {
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const probe = createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
   const { port } = probe.address();
@@ -28,7 +29,7 @@ test.beforeAll(async () => {
       RENDER: 'true',
       RENDER_EXTERNAL_URL: origin,
       CLIENT_ORIGIN: '',
-      MONGODB_URI: database.getUri('render_test'),
+      MONGODB_URI: database.getUri('smart_canteen'),
       JWT_SECRET: secret(),
       GOOGLE_CLIENT_ID: 'render-test.apps.googleusercontent.com',
       GOOGLE_CLIENT_SECRET: secret(),
@@ -97,6 +98,40 @@ test('production serves React, static assets, JSON and browser deep links on one
     errorCorrectionLevel: 'M',
   });
   expect((await qr.body()).equals(expected)).toBe(true);
+});
+
+test('seeded menu shows eight featured picks without inventing sales or reviews', async ({ page }) => {
+  const seed = spawn(process.execPath, ['server/scripts/seed-menu.js'], {
+    windowsHide: true,
+    env: {
+      ...process.env,
+      MONGODB_URI: database.getUri('smart_canteen'),
+      CLOUDINARY_CLOUD_NAME: '',
+      CLOUDINARY_API_KEY: '',
+      CLOUDINARY_API_SECRET: '',
+    },
+    stdio: 'ignore',
+  });
+  const [code] = await once(seed, 'exit');
+  expect(code).toBe(0);
+  await page.goto(base);
+  await expect(page.getByRole('heading', { name: 'Featured dishes' })).toBeVisible();
+  await expect(page.locator('.foodCard')).toHaveCount(8);
+  await expect(page.getByRole('heading', { name: /Popular right now|Top rated/ })).toHaveCount(0);
+  await page.goto(base + '/menu');
+  const photos = page.locator('.foodCard img');
+  await expect(photos).toHaveCount(48);
+  await expect.poll(() => photos.evaluateAll((all) => all.every((img) => img.naturalWidth > 0))).toBe(true);
+  await expect(page.locator('.foodCard .rating', { hasText: 'New' })).toHaveCount(48);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [category, dishes] of Object.entries(groups)) {
+    const tab = page.getByRole('button', { name: category, exact: true });
+    await tab.click();
+    await expect(tab).toHaveClass('selected');
+    const titles = page.locator('.foodCard h3');
+    await expect(titles).toHaveCount(dishes.length);
+    expect((await titles.allTextContents()).sort()).toEqual(dishes.map((dish) => dish.name).sort());
+  }
 });
 
 test('production uses the public OAuth callback and sets secure same-origin login cookies', async () => {

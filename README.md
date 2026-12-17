@@ -31,6 +31,21 @@ Run `npm run dev` after configuring the environment and database below. This use
 
 Use `npm run dev:client` or `npm run dev:server` to start either app in its own terminal. Use `npm ci` for a reproducible install from the lockfile.
 
+### Seed the Gujarat sample menu
+
+From the repository root, use the existing `server/.env` and the Atlas database named `smart_canteen`. Preview the insert counts first.
+
+```sh
+npm run seed:menu -- --dry-run
+npm run seed:menu
+```
+
+The [catalogue](server/scripts/menu/catalogue.js) has six vegetarian dishes in each of eight categories, priced from ₹12 to ₹95. One dish in each category is featured. Popularity comes from completed orders and ratings come from reviews. The preview makes no writes or Cloudinary requests.
+
+- The [seeder](server/scripts/seed-menu.js) inserts missing categories and dishes in one MongoDB transaction. It skips inactive categories and matches existing names across categories, ignoring case and extra spaces. Stable IDs protect renamed or archived sample dishes. Rerunning preserves prices, photos, availability and stock. Run one seed at a time.
+- When the Cloudinary folder check passes, the seeder uploads matching original photos for new items. Otherwise it uses the bundled photos. Dishes without matching photos use small embedded WebP illustrations. Replace images through Admin food management. A repeat seed never replaces an existing picture.
+- The seed leaves accounts, settings, orders, ratings and reviews alone. Opening hours remain under Admin control. Before accepting orders, verify prices, portions, stock, vegetarian ingredients, allergens and preparation times with the kitchen. Nutrition figures are sample estimates per serving.
+
 ## Local environment variables
 
 Local `.env` files are ignored by Git. On a new checkout, create missing files from the project root in PowerShell.

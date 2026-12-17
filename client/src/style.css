@@ -862,6 +862,7 @@ section,
   padding: 1px 0 8px;
 }
 .tabs button {
+  flex: 0 0 auto;
   white-space: nowrap;
   border-radius: 40px;
   background: #f6f5f3;

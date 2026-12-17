@@ -128,6 +128,9 @@ export function Home() {
   const { open, hours } = menu.canteen;
   const count = menu.announcements.length;
   const announcement = menu.announcements[notice % count];
+  const featured = menu.items.filter((item) => item.isFeatured && item.available);
+  const popular = menu.items.filter((item) => item.sold > 0).sort(sorts.popular);
+  const rated = menu.items.filter((item) => item.reviews > 0).sort(sorts.rating);
   return (
     <>
       <section className="hero">
@@ -181,23 +184,30 @@ export function Home() {
         </SectionTitle>
         <Categories />
       </section>
-      <section>
-        <SectionTitle href="/menu" label="View full menu">
-          Popular right now <Flame className="orange" fill="#ff8526" size={25} />
-        </SectionTitle>
-        <Cards items={[...menu.items].sort(sorts.popular).slice(0, 4)} />
-      </section>
-      <section>
-        <SectionTitle href="/menu?sort=rating" label="View all">
-          Top rated
-        </SectionTitle>
-        <Cards
-          items={menu.items
-            .filter((i) => i.reviews)
-            .sort(sorts.rating)
-            .slice(0, 4)}
-        />
-      </section>
+      {featured.length > 0 && (
+        <section>
+          <SectionTitle href="/menu" label="View full menu">
+            Featured dishes
+          </SectionTitle>
+          <Cards items={featured.slice(0, 8)} />
+        </section>
+      )}
+      {popular.length > 0 && (
+        <section>
+          <SectionTitle href="/menu" label="View full menu">
+            Popular right now <Flame className="orange" fill="#ff8526" size={25} />
+          </SectionTitle>
+          <Cards items={popular.slice(0, 4)} />
+        </section>
+      )}
+      {rated.length > 0 && (
+        <section>
+          <SectionTitle href="/menu?sort=rating" label="View all">
+            Top rated
+          </SectionTitle>
+          <Cards items={rated.slice(0, 4)} />
+        </section>
+      )}
     </>
   );
 }

@@ -21,6 +21,7 @@ const foodItemSchema = new Schema({
   preparationTimeMinutes: { ...integer(0), default: 0 },
   stockQuantity: { ...integer(0), default: 0 },
   isAvailable: { type: Boolean, required: true, default: true },
+  isFeatured: Boolean,
   isDeleted: { type: Boolean, required: true, default: false },
 }, { timestamps: true, optimisticConcurrency: true });
 

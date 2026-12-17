@@ -7,6 +7,13 @@
 - [x] Build customer and Admin interfaces and the common QR code.
 - [x] Verify on an isolated database, desktop and mobile. Record results and deployment steps.
 
+## Gujarat menu on 17 December 2026
+
+- Added the [repeatable menu command](README.md#seed-the-gujarat-sample-menu) and populated the existing Atlas database with eight categories and 48 vegetarian dishes. The second run skipped all 48. IDs and modification timestamps remained the same across the repeat.
+- Confirmed all 48 names, prices and images on the [deployed menu](https://smart-canteen-rmqj.onrender.com/menu). Eleven use bundled photographs and 37 use embedded illustrations. The Cloudinary credential check returned HTTP 401, so no assets were uploaded.
+- The updated homepage separates eight featured dishes from real sales and ratings. Mobile category buttons retain their label widths and scroll horizontally. The production browser suite checks each category at phone width.
+- An Admin already exists. Keep the current account. The canteen remains closed until an Admin sets operating hours. Verify sample stock, prices, allergen information and nutrition estimates before taking orders.
+
 ## Single-service Render preparation on 12 December 2026
 
 **Ready for Render configuration.** The [free service blueprint](render.yaml) passed local validation against Render's published schema. The [deployment guide](README.md#render-deployment) covers the root commands, variables and release checks. No service was created or deployed.
@@ -63,7 +70,7 @@ Live Render networking, TLS, Google consent and Cloudinary uploads still require
 - [x] Load the Google OAuth settings on the backend and verify the local button, callback URL, redirect and Google sign-in screen.
 - [ ] Complete [Google sign-in with an authorized test account](README.md#test-google-sign-in-locally), then log out and sign in again to verify the live exchange and returning profile.
 - [ ] Correct the runtime Cloudinary key and secret pair. Run the [folder check](README.md#cloudinary-food-photos), arrange folder Manager access if needed and repeat the temporary upload, delivery and deletion check.
-- [ ] Provide ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD privately, run the existing Admin seeder, then remove the seed values.
+- [x] Confirm an existing Admin account without reseeding it.
 - [ ] Configure the real categories, dishes, prices, stock, pickup details and opening schedule. Confirm the customer menu and opening status.
 - [ ] When deployment is authorized, follow the [Render release checklist](README.md#release-checklist). Confirm Atlas backups and network access, register the public Google callback, verify HTTPS cookies and event streaming, and scan the final QR on a phone. The blueprint generates the signing key and uses Render's public origin by default.
 
