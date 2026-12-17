@@ -4,7 +4,7 @@ import { Bell } from 'lucide-react';
 import { api, dateTime, token, useData, useShop } from './shared';
 
 export function Notifications() {
-  const { tell } = useShop();
+  const { tell, refresh: refreshMenu } = useShop();
   const feed = useData('/customer/notifications', 30000);
   const latest = useRef();
   const panel = useRef();
@@ -14,10 +14,14 @@ export function Notifications() {
     if (!window.EventSource) return;
     const events = new EventSource('/api/customer/events');
     const refresh = () => window.dispatchEvent(new Event('orders-updated'));
-    events.onopen = refresh;
+    events.onopen = () => {
+      refresh();
+      refreshMenu();
+    };
+    events.addEventListener('schedule', refreshMenu);
     events.onmessage = refresh;
     return () => events.close();
-  }, []);
+  }, [refreshMenu]);
 
   useEffect(() => {
     if (!feed.data) return;

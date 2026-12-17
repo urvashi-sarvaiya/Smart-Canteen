@@ -15,6 +15,28 @@ export function Store({ children }) {
   const lock = useRef(false);
   const go = useNavigate();
   const location = useLocation();
+  // Cart and menu requests can finish out of order. Use one server decision
+  // across all screens, including the final order confirmation.
+  const canteen =
+    cart.canteen?.checkedAt > menu.data?.canteen.checkedAt ? cart.canteen : menu.data?.canteen;
+  const refresh = menu.reload;
+  useEffect(() => {
+    // Use server-relative time so a different browser clock cannot open ordering.
+    const delay = Date.parse(canteen?.nextCheckAt) - Date.parse(canteen?.checkedAt);
+    const next = delay > 0 ? setTimeout(refresh, delay + 50) : null;
+    const resume = () => {
+      if (!document.hidden) refresh();
+    };
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      clearTimeout(next);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [canteen, refresh]);
   function tell(message) {
     clearTimeout(timer.current);
     setToast(message);
@@ -122,8 +144,8 @@ export function Store({ children }) {
   const store = {
     user,
     setUser,
-    menu: menu.data,
-    refresh: menu.reload,
+    menu: menu.data && { ...menu.data, canteen },
+    refresh,
     cart,
     setCart,
     wishlist,

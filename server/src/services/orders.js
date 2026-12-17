@@ -39,8 +39,8 @@ export async function cartView(customer, session = null) {
       ]),
     )
     .digest('hex');
-  const { open } = await opening(session);
-  const view = { items, open, totalPaise, key };
+  const canteen = await opening(session);
+  const view = { items, open: canteen.open, canteen, totalPaise, key };
   if (!session) view.waitMinutes = items.length ? (await queue()).minutes + preparation(items) : 0;
   return { cart, view };
 }

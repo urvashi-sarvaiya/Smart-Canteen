@@ -230,6 +230,7 @@ export function Profile() {
 }
 export function Support() {
   const { menu, user, run, tell } = useShop();
+  const complaints = useData(user?.role === 'Customer' ? '/customer/complaints' : null, 30000);
   const { pickupLocation, supportEmail, supportPhone, weeklyHours, holidays } = menu.canteen.settings;
   function submit(e) {
     e.preventDefault();
@@ -239,6 +240,7 @@ export function Support() {
     else delete data.orderToken;
     run(async () => {
       await api('/customer/complaints', 'POST', data);
+      complaints.reload();
       form.reset();
       tell('Complaint submitted');
     });
@@ -276,6 +278,18 @@ export function Support() {
             />
             <Field name="description" label="Description" area required maxLength={5000} />
             <Submit>Submit complaint</Submit>
+            {complaints.data?.length > 0 && <h3>My complaints</h3>}
+            {complaints.data?.map((row) => (
+              <div key={row._id} className="between">
+                <span>{row.subject}</span>
+                <strong>{row.resolvedAt ? 'Resolved' : 'Open'}</strong>
+              </div>
+            ))}
+            {complaints.error && (
+              <button type="button" onClick={complaints.reload}>
+                Retry loading complaints
+              </button>
+            )}
           </form>
         ) : (
           <div className="panel">

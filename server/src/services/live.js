@@ -29,6 +29,13 @@ export function refreshOrders(customer) {
   }
 }
 
+// Invalidate the schedule only after an Admin save. Clients re-read it from the API.
+export function refreshSchedule() {
+  for (const clients of streams.values()) {
+    for (const client of clients) client.write('event: schedule\ndata: refresh\n\n');
+  }
+}
+
 export function closeStreams() {
   for (const clients of streams.values()) {
     for (const client of clients) client.end();

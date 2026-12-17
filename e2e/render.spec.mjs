@@ -121,9 +121,14 @@ test('seeded menu shows eight featured picks without inventing sales or reviews'
   await page.goto(base + '/menu');
   const photos = page.locator('.foodCard img');
   await expect(photos).toHaveCount(48);
-  await expect.poll(() => photos.evaluateAll((all) => all.every((img) => img.naturalWidth > 0))).toBe(true);
+  await expect
+    .poll(() => photos.evaluateAll((all) => all.every((img) => img.naturalWidth > 0)))
+    .toBe(true);
   await expect(page.locator('.foodCard .rating', { hasText: 'New' })).toHaveCount(48);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: 'test-results/menu-desktop.png', animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/menu-mobile.png' });
   for (const [category, dishes] of Object.entries(groups)) {
     const tab = page.getByRole('button', { name: category, exact: true });
     await tab.click();

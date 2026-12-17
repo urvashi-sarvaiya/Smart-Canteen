@@ -127,9 +127,15 @@ test('operating hours use IST, block holidays and validate times', async () => {
   await settings.save();
   const cart = await put(2);
   assert.equal(cart.open, false);
+  assert.equal(cart.canteen.holiday, true);
+  assert.equal(cart.canteen.timeZone, 'Asia/Kolkata');
+  assert.equal((await send(null, '/menu')).canteen.open, cart.open);
   await send(buyer, '/customer/orders', 'POST', checkout(cart.key), 409);
   settings.holidays = [];
   await settings.save();
+  const reopened = await send(buyer, '/customer/cart');
+  assert.equal(reopened.open, (await send(null, '/menu')).canteen.open);
+  assert.equal(reopened.key, cart.key);
 });
 test('checkout rejects stale prices, inactive categories and unavailable items, retaining the cart', async () => {
   const old = await put(12);
@@ -242,6 +248,16 @@ test('FIFO, lifecycle, payment, notifications, review ownership, reports and sup
     201,
   );
   assert.equal((await send(admin, '/admin/complaints')).length, 1);
+  const [complaint] = await send(buyer, '/customer/complaints');
+  assert.equal(complaint.subject, 'Help');
+  assert.deepEqual(await send(other, '/customer/complaints'), []);
+  const resolve = '/admin/complaints/' + complaint._id + '/resolve';
+  await send(buyer, resolve, 'PATCH', {}, 403);
+  await send(admin, resolve, 'PATCH', { resolvedAt: 'invalid' }, 400);
+  const result = await send(admin, resolve, 'PATCH', {});
+  assert.ok(Date.parse(result.resolvedAt));
+  await send(admin, resolve, 'PATCH', {}, 409);
+  assert.equal((await send(buyer, '/customer/complaints'))[0].resolvedAt, result.resolvedAt);
   const date = localTime().date;
   const params = '?from=' + date + '&to=' + date;
   const report = await send(admin, '/admin/reports' + params);
@@ -478,5 +494,53 @@ test('role boundaries, order-linked complaints and invalid inputs return client 
       writtenReview: 'Excellent',
     },
     400,
+  );
+});
+
+test('concurrent complaint resolutions record exactly one Admin decision', async () => {
+  await send(other, '/customer/complaints', 'POST', {
+    subject: 'Counter signage',
+    description: 'The pickup sign is missing.',
+  }, 201);
+  const [row] = await send(other, '/customer/complaints');
+  const resolve = () => fetch(url + '/admin/complaints/' + row._id + '/resolve', {
+    method: 'PATCH',
+    headers: { Cookie: admin, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  const responses = await Promise.all([resolve(), resolve()]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+  const success = await responses.find((r) => r.ok).json();
+  assert.ok(Date.parse(success.resolvedAt));
+  assert.equal((await send(other, '/customer/complaints'))[0].resolvedAt, success.resolvedAt);
+});
+
+test('daily sales and order filters use the same Kolkata midnight boundaries', async () => {
+  // Fixed UTC fixtures in this suite's disposable replica set.
+  const instants = [
+    '2020-12-16T18:29:59.999Z',
+    '2020-12-16T18:30:00.000Z',
+    '2020-12-17T18:29:59.999Z',
+    '2020-12-17T18:30:00.000Z',
+  ];
+  await Order.collection.insertMany(
+    instants.map((instant, i) => ({
+      token: 9100 + i,
+      orderStatus: 'Completed',
+      paymentStatus: 'Paid',
+      paymentMethod: 'Cash',
+      totalAmountPaise: 1000,
+      createdAt: new Date(instant),
+      items: [{ foodItem: food._id, name: food.name, quantity: 1, unitPricePaise: 1000 }],
+    })),
+  );
+  const sales = await send(admin, '/admin/reports?from=2020-12-17&to=2020-12-17');
+  assert.equal(sales.totals.revenue, 2000);
+  assert.equal(sales.best[0].quantity, 2);
+  assert.deepEqual(sales.orders.map((o) => o.createdAt).sort(), instants.slice(1, 3));
+  const listed = await send(admin, '/admin/orders?date=2020-12-17');
+  assert.deepEqual(
+    listed.map((o) => o.token),
+    [9102, 9101],
   );
 });

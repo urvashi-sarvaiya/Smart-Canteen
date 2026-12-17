@@ -117,7 +117,7 @@ export function Checkout({ checkout = false }) {
       </Empty>
     );
   const unavailable = cart.items.some((i) => !i.available);
-  const blocked = !cart.open || unavailable;
+  const blocked = !menu.canteen.open || unavailable;
   async function review(e) {
     e.preventDefault();
     const data = dataFrom(e.currentTarget);
@@ -176,7 +176,7 @@ export function Checkout({ checkout = false }) {
           </div>
           <Wait minutes={cart.waitMinutes} />
           {unavailable && <p className="warn">Remove unavailable items from your cart first.</p>}
-          {!cart.open && <p className="warn">Ordering is closed right now.</p>}
+          {!menu.canteen.open && <p className="warn">Ordering is closed right now.</p>}
           {!checkout ? (
             <>
               <p>Pay by cash or UPI when you collect your order.</p>

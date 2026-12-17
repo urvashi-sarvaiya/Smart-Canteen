@@ -1,5 +1,5 @@
 import { Order } from '../models/Order.js';
-import { dayRange, localTime } from './canteen.js';
+import { dayRange, localTime, timeZone } from './canteen.js';
 import { z } from 'zod';
 
 const dates = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
@@ -75,7 +75,7 @@ export function csv({ orders, totals, best }) {
     ['Token', 'Order time (IST)', 'Status', 'Method', 'Payment', 'Total (INR)'],
     ...orders.map((o) => [
       o.token,
-      o.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+      o.createdAt.toLocaleString('en-IN', { timeZone }),
       o.orderStatus,
       o.paymentMethod,
       o.paymentStatus,

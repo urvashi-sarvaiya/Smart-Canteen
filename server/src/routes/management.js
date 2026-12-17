@@ -5,7 +5,7 @@ import { validate } from '../auth/validation.js';
 import { Category, FoodItem, Order, Announcement, Complaint, Review, User } from '../models/index.js';
 import { HttpError } from '../middleware/errors.js';
 import { transition } from '../services/orders.js';
-import { refreshOrders } from '../services/live.js';
+import { refreshOrders, refreshSchedule } from '../services/live.js';
 import { opening, days, stages, dayRange, localTime, withWait } from '../services/canteen.js';
 import { report, csv, bestSellers } from '../services/reports.js';
 import { upload, saveImage, retireImage } from '../services/images.js';
@@ -149,6 +149,15 @@ management.get('/reviews', async (_req, res) =>
       .lean(),
   ),
 );
+management.patch('/complaints/:id/resolve', validate(z.strictObject({})), async (req, res) => {
+  const complaint = await Complaint.findOneAndUpdate(
+    { _id: id.parse(req.params.id), resolvedAt: null },
+    { $set: { resolvedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  if (!complaint) throw new HttpError(409, 'Complaint missing or already resolved.');
+  res.json({ resolvedAt: complaint.resolvedAt });
+});
 management.delete('/reviews/:id', async (req, res) => {
   await Review.findByIdAndDelete(req.params.id);
   res.sendStatus(204);
@@ -167,7 +176,9 @@ const settings = z.strictObject({
 management.put('/settings', validate(settings), async (req, res) => {
   const current = (await opening()).settings;
   current.set(req.body);
-  res.json(await current.save());
+  await current.save();
+  refreshSchedule();
+  res.json(current);
 });
 
 for (const [resource, Model, schema] of [

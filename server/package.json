@@ -23,6 +23,7 @@
     "google-auth-library": "^11.4.0",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "mongoose": "^9.0.0",
     "multer": "^2.5.0",
     "qrcode": "^1.5.4",

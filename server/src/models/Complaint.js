@@ -7,6 +7,7 @@ const complaintSchema = new Schema({
   subject: { type: String, required: true, trim: true, maxlength: 160 },
   description: { type: String, required: true, trim: true, maxlength: 5000 },
   orderToken: { ...integer(1), required: false, immutable: true },
+  resolvedAt: Date,
 }, { timestamps: true });
 
 complaintSchema.index({ customer: 1, createdAt: -1 });

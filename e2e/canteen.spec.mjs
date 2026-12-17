@@ -153,7 +153,7 @@ test('cancelled, conflicting and expired Google sign-ins return to safe screens'
   await expect(page.getByRole('button', { name: 'Complete registration' })).toHaveCount(0);
 });
 
-test('registration, immediate login, profile, complaint and sign-out', async ({ page }) => {
+test('registration, immediate login, profile, complaint and sign-out', async ({ page, browser }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url + '/register');
   await page.getByLabel('Full name').fill('Riya Test');
@@ -176,6 +176,19 @@ test('registration, immediate login, profile, complaint and sign-out', async ({ 
   await page.getByLabel('Description').fill('Please check the pickup sign.');
   await page.getByRole('button', { name: 'Submit complaint' }).click();
   await expect(page.getByText('Complaint submitted')).toBeVisible();
+  await expect(page.getByText('Open', { exact: true })).toBeVisible();
+  const manager = await browser.newPage();
+  try {
+    await login(manager, 'manager');
+    await manager.goto(url + '/admin/complaints');
+    await manager.getByRole('button', { name: 'Mark resolved' }).click();
+    await manager.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(manager.getByText(/Resolved ·/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Resolved', { exact: true })).toBeVisible();
+  } finally {
+    await manager.close();
+  }
   await page.goto(url + '/profile');
   await expect(page.getByLabel('Full name')).toHaveValue('Riya Shah');
   const changed = randomBytes(24).toString('hex');
@@ -218,6 +231,31 @@ test('desktop and mobile menu, autocomplete, categories, details and guest track
   }
   expect(errors).toEqual([]);
 });
+test('keyboard search opens a dish even when its image fails', async ({ page }) => {
+  await page.route('**/api/menu', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    for (const item of json.items) item.image = '/missing-photo.webp';
+    await route.fulfill({ response, json });
+  });
+  await page.goto(url + '/menu');
+  const search = page.getByLabel('Search food');
+  await search.fill('paneer');
+  const suggestion = page.locator('.suggest a').first();
+  await expect(suggestion).toBeVisible();
+  await search.press('Tab');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(suggestion).toBeHidden();
+  await search.press('Backspace');
+  await search.press('Tab');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Ingredients')).toBeVisible();
+  await expect(page.locator('.detailPhoto').getByRole('img', { name: /Photo unavailable/ })).toBeVisible();
+});
+
 test('mobile customer checkout, persistent wishlist, order tracking and cancellation', async ({
   page,
 }) => {
@@ -451,6 +489,64 @@ test('Admin photos render on the dashboard and customer menu through replacement
     await editPhoto(null);
   } finally {
     await guest.close();
+  }
+});
+
+test('an open cart follows saved hours and holidays without a manual reload', async ({
+  page,
+  browser,
+}) => {
+  const manager = await browser.newPage();
+  await login(manager, 'manager');
+  const settings = await (await manager.request.get(url + '/api/admin/settings')).json();
+  const { weeklyHours, holidays, pickupLocation } = settings;
+  const original = {
+    weeklyHours,
+    holidays,
+    pickupLocation,
+    supportEmail: settings.supportEmail || '',
+    supportPhone: settings.supportPhone || '',
+  };
+  const update = async (changes) => {
+    const response = await manager.request.put(url + '/api/admin/settings', {
+      data: { ...original, ...changes },
+    });
+    expect(response.status()).toBe(200);
+  };
+  const menu = async () => (await (await manager.request.get(url + '/api/menu')).json()).canteen;
+  const { day, date } = await menu();
+  try {
+    await update({ weeklyHours: { ...weeklyHours, [day]: null } });
+    await login(page, 'buyer');
+    await page.getByText('Explore menu').click();
+    const dish = page.locator('.foodCard').first();
+    await dish.getByRole('button', { name: 'Add' }).click();
+    await expect(dish.getByLabel('Increase quantity')).toBeVisible();
+    await page.getByLabel('Cart', { exact: true }).click();
+    const checkout = page.getByRole('button', { name: 'Checkout' });
+    await expect(checkout).toBeDisabled();
+    await expect(page.getByText('Ordering is closed right now.')).toBeVisible();
+    await update({});
+    expect((await menu()).open).toBe(true);
+    await expect(checkout).toBeEnabled({ timeout: 5000 });
+    await checkout.click();
+    await page.getByRole('button', { name: 'Review order' }).click();
+    const place = page.getByRole('button', { name: 'Place order' });
+    await expect(place).toBeEnabled();
+    await update({ holidays: [...holidays, date] });
+    expect((await menu()).open).toBe(false);
+    await expect(place).toBeDisabled({ timeout: 5000 });
+    await update({});
+    await expect(place).toBeEnabled({ timeout: 5000 });
+    await page.getByLabel('Cart', { exact: true }).click();
+    await page
+      .getByRole('button', { name: /^Remove / })
+      .first()
+      .click();
+    await expect(page.getByText('Your cart is empty')).toBeVisible();
+  } finally {
+    await update({});
+    await manager.close();
   }
 });
 

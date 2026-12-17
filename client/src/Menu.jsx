@@ -245,18 +245,31 @@ export function Menu() {
     <>
       <Heading title="Food menu" />
       <div className="filters">
-        <div className="search">
+        <div
+          className="search"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.currentTarget.querySelector('input').focus();
+              setFocus(false);
+            }
+          }}
+        >
           <Search size={20} />
           <input
             aria-label="Search food"
             autoFocus={search.has('search')}
             placeholder="Search food or ingredients"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setFocus(true);
+            }}
             onFocus={() => setFocus(true)}
-            onBlur={() => setFocus(false)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape' || e.key === 'Enter') setFocus(false);
+              if (e.key === 'Enter') setFocus(false);
             }}
           />
           {focus && query && matches.length > 0 && (

@@ -169,6 +169,14 @@ customer.delete('/reviews/:id', async (req, res) => {
   if (!result.deletedCount) throw new HttpError(404, 'Review not found.');
   res.sendStatus(204);
 });
+customer.get('/complaints', async (req, res) => {
+  res.json(
+    await Complaint.find({ customer: req.user.id })
+      .select('subject createdAt resolvedAt orderToken')
+      .sort({ createdAt: -1 })
+      .lean(),
+  );
+});
 customer.post(
   '/complaints',
   validate(

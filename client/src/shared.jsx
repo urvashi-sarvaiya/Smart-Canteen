@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChefHat, Minus, Plus, ShoppingBag, TriangleAlert } from 'lucide-react';
 
@@ -12,14 +12,13 @@ export const money = (n) =>
     maximumFractionDigits: 2,
   }).format(n / 100);
 export const token = (n) => String(n).padStart(3, '0');
+export const timeZone = 'Asia/Kolkata';
 export const dateTime = (d) =>
   new Date(d).toLocaleString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+    timeZone,
     dateStyle: 'medium',
     timeStyle: 'short',
   });
-export const today = (offset = 0) =>
-  new Date(Date.now() + 330 * 60000 + offset * 86400000).toISOString().slice(0, 10);
 export const stageNames = ['Pending', 'Accepted', 'Preparing', 'Ready', 'Collected', 'Completed'];
 export const clock = (time) =>
   (Number(time.slice(0, 2)) % 12 || 12) +
@@ -73,7 +72,8 @@ export function useData(path, interval = 0) {
       clearInterval(timer);
     };
   }, [path, interval, revision]);
-  return { ...(path === state.path ? state : {}), reload: () => setRevision((n) => n + 1) };
+  const reload = useCallback(() => setRevision((n) => n + 1), []);
+  return { ...(path === state.path ? state : {}), reload };
 }
 
 export function Load({ query, children }) {
@@ -128,10 +128,11 @@ export function Badge({ children }) {
   return <span className={'badge ' + children}>{children}</span>;
 }
 export function Photo({ food }) {
-  return food.image ? (
-    <img className="photo" src={food.image} alt={food.name} />
+  const [failed, setFailed] = useState(null);
+  return food.image && food.image !== failed ? (
+    <img className="photo" src={food.image} alt={food.name} onError={() => setFailed(food.image)} />
   ) : (
-    <div className="noPhoto">
+    <div className="noPhoto" role="img" aria-label={'Photo unavailable for ' + food.name}>
       <ChefHat size={40} />
     </div>
   );

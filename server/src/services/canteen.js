@@ -1,30 +1,57 @@
 import { CanteenSettings, Order } from '../models/index.js';
 import { HttpError } from '../middleware/errors.js';
+import { DateTime } from 'luxon';
 
 export const stages = ['Pending', 'Accepted', 'Preparing', 'Ready', 'Collected', 'Completed'];
 export const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-// India observes UTC+05:30 throughout the year.
+export const timeZone = 'Asia/Kolkata';
+const zone = { zone: timeZone };
+
 export function localTime(now = new Date()) {
-  const local = new Date(now.getTime() + 330 * 60000);
-  const iso = local.toISOString();
-  return { day: days[local.getUTCDay()], date: iso.slice(0, 10), time: iso.slice(11, 16) };
+  const local = DateTime.fromJSDate(now, zone);
+  return {
+    day: days[local.weekday % 7],
+    date: local.toISODate(),
+    time: local.toFormat('HH:mm'),
+  };
 }
 
 export function dayRange(from, to) {
-  const start = new Date(from + 'T00:00:00+05:30');
-  const end = new Date(to + 'T00:00:00+05:30');
-  if (!(end >= start)) throw new HttpError(400, 'Choose a valid date range.');
-  return { $gte: start, $lt: new Date(end.getTime() + 86400000) };
+  const start = DateTime.fromISO(from, zone);
+  const end = DateTime.fromISO(to, zone);
+  if (!start.isValid || !end.isValid || start > end)
+    throw new HttpError(400, 'Choose a valid date range.');
+  // Only the query bounds become UTC instants. MongoDB dates are never shifted.
+  return { $gte: start.toJSDate(), $lt: end.plus({ days: 1 }).toJSDate() };
 }
 
-export async function opening(session = null, now = new Date()) {
-  const settings = (await CanteenSettings.findById('canteen').session(session)) || new CanteenSettings();
+export function evaluateHours(settings, now = new Date()) {
   const { day, date, time } = localTime(now);
   const hours = settings.weeklyHours[day];
   const holiday = settings.holidays.includes(date);
   const open = Boolean(!holiday && hours && hours.opensAt <= time && time < hours.closesAt);
-  return { open, hours, holiday, date, day, settings };
+  let next = DateTime.fromISO(date, zone).plus({ days: 1 });
+  if (!holiday && hours && time < hours.closesAt) {
+    const boundary = open ? hours.closesAt : hours.opensAt;
+    next = DateTime.fromISO(date + 'T' + boundary, zone);
+  }
+  return {
+    open,
+    hours,
+    holiday,
+    date,
+    day,
+    time,
+    timeZone,
+    checkedAt: now.toISOString(),
+    nextCheckAt: next.toUTC().toISO(),
+  };
+}
+
+export async function opening(session = null, now) {
+  const settings = (await CanteenSettings.findById('canteen').session(session)) || new CanteenSettings();
+  return { ...evaluateHours(settings, now), settings };
 }
 
 export function available(food) {

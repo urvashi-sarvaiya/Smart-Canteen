@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateTime } from 'luxon';
 import { Link, NavLink, Routes, Route, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -30,7 +31,7 @@ import {
   money,
   api,
   dateTime,
-  today,
+  timeZone,
   stageNames,
 } from './shared';
 import { OrderList, OrderDetail } from './Orders';
@@ -219,6 +220,7 @@ function Customers() {
   return (
     <>
       <Heading title="Customers" />
+      <p>Contact details and college IDs are self-reported. The canteen does not verify enrolment.</p>
       <div className="filters">
         <input
           aria-label="Search customers"
@@ -265,7 +267,16 @@ function Customers() {
   );
 }
 function Reports() {
-  const [range, setRange] = useState({ from: today(), to: today() });
+  const { menu } = useShop();
+  const [selection, setSelection] = useState('Today');
+  const today = menu.canteen.date;
+  const date = DateTime.fromISO(today, { zone: timeZone });
+  const starts = {
+    Today: today,
+    'Last 7 days': date.minus({ days: 6 }).toISODate(),
+    'This month': date.startOf('month').toISODate(),
+  };
+  const range = typeof selection === 'string' ? { from: starts[selection], to: today } : selection;
   const params = new URLSearchParams(range).toString();
   const query = useData('/admin/reports?' + params);
   return (
@@ -276,14 +287,8 @@ function Reports() {
         </a>
       </Heading>
       <div className="actions">
-        {['Today', 'Last 7 days', 'This month'].map((label, i) => (
-          <button
-            className="outline"
-            key={label}
-            onClick={() =>
-              setRange({ from: [today(), today(-6), today().slice(0, 8) + '01'][i], to: today() })
-            }
-          >
+        {Object.keys(starts).map((label) => (
+          <button className="outline" key={label} onClick={() => setSelection(label)}>
             {label}
           </button>
         ))}
@@ -293,7 +298,7 @@ function Reports() {
         key={params}
         onSubmit={(e) => {
           e.preventDefault();
-          setRange(dataFrom(e.currentTarget));
+          setSelection(dataFrom(e.currentTarget));
         }}
       >
         <Field name="from" label="From" type="date" defaultValue={range.from} required />
@@ -357,6 +362,22 @@ function Feedback({ type }) {
                     {row.customer?.name} · {row.customer?.email} · {dateTime(row.createdAt)}{' '}
                     {row.orderToken && ' · #' + row.orderToken}
                   </small>
+                  {type === 'complaints' &&
+                    (row.resolvedAt ? (
+                      <small>Resolved · {dateTime(row.resolvedAt)}</small>
+                    ) : (
+                      <Confirm
+                        question="Mark this complaint as resolved?"
+                        onYes={() =>
+                          run(async () => {
+                            await api(path + '/' + row._id + '/resolve', 'PATCH', {});
+                            query.reload();
+                          })
+                        }
+                      >
+                        Mark resolved
+                      </Confirm>
+                    ))}
                   {type === 'reviews' && (
                     <Confirm
                       question="Remove this review?"

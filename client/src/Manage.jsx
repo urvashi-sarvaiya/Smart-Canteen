@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateTime } from 'luxon';
 import {
   Heading,
   useShop,
@@ -13,6 +14,7 @@ import {
   money,
   api,
   dateTime,
+  timeZone,
 } from './shared';
 import { Plus } from 'lucide-react';
 
@@ -110,7 +112,7 @@ export function CategoriesAdmin() {
   );
 }
 function localDate(value) {
-  return value ? new Date(Date.parse(value) + 330 * 60000).toISOString().slice(0, 16) : '';
+  return value ? DateTime.fromISO(value, { zone: timeZone }).toFormat("yyyy-MM-dd'T'HH:mm") : '';
 }
 export function Notices() {
   const { edit, setEdit, save, button, remove, controls, query } = useEditor('announcements');
@@ -118,7 +120,7 @@ export function Notices() {
     e.preventDefault();
     const data = dataFrom(e.currentTarget);
     for (const key of ['startsAt', 'endsAt'])
-      data[key] = data[key] ? new Date(data[key] + ':00+05:30').toISOString() : null;
+      data[key] = data[key] ? DateTime.fromISO(data[key], { zone: timeZone }).toUTC().toISO() : null;
     save({ ...data, isPublished: !!data.isPublished });
   }
   return (
